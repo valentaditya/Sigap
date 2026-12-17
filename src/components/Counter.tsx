@@ -16,6 +16,19 @@ export function Counter({
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    let cancelled = false;
+    let rafId = 0;
+
+    if (started.current) {
+      rafId = requestAnimationFrame(() => {
+        if (!cancelled) setVal(to);
+      });
+      return () => {
+        cancelled = true;
+        cancelAnimationFrame(rafId);
+      };
+    }
+
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const io = new IntersectionObserver(
@@ -25,29 +38,33 @@ export function Counter({
             started.current = true;
             io.unobserve(e.target);
             if (reduceMotion) {
-              setVal(to);
+              if (!cancelled) setVal(to);
               return;
             }
             const t0 = performance.now() + delay;
             const tick = (t: number) => {
+              if (cancelled) return;
               const p = Math.min((t - t0) / dur, 1);
               if (p <= 0) {
-                requestAnimationFrame(tick);
+                rafId = requestAnimationFrame(tick);
                 return;
               }
-              // easeOutCubic
               const eased = 1 - Math.pow(1 - p, 3);
               setVal(Math.round(to * eased * Math.pow(10, decimals)) / Math.pow(10, decimals));
-              if (p < 1) requestAnimationFrame(tick);
+              if (p < 1) rafId = requestAnimationFrame(tick);
             };
-            requestAnimationFrame(tick);
+            rafId = requestAnimationFrame(tick);
           }
         });
       },
       { threshold: 0.4 }
     );
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
+      io.disconnect();
+    };
   }, [to, dur, delay, decimals]);
 
   return (
