@@ -100,12 +100,8 @@ export function PunchlineHero({ onDone }: { onDone: () => void }) {
         </div>
       </div>
 
-      <p
-        className={`font-mono text-xs font-semibold uppercase tracking-wider absolute bottom-8 text-sage transition-opacity duration-500 ${
-          selesaiKetik ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        Ketuk layar untuk lanjut
+      <p className="font-mono text-xs font-semibold uppercase tracking-wider absolute bottom-8 text-sage opacity-80 transition-opacity duration-300 hover:opacity-100">
+        Ketuk layar atau tekan tombol apa saja untuk melewati →
       </p>
     </div>
   );

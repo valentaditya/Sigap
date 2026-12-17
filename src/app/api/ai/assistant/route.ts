@@ -1,7 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { callAiJson, callAiText } from "@/lib/aiAgent";
+import { checkSameOrigin } from "@/lib/authz";
+import { checkRateLimit } from "@/lib/rateLimit";
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const csrf = checkSameOrigin(req);
+  if (csrf) return csrf;
+  const limited = checkRateLimit(req, "ai:assistant", 20, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { mode = "chat", message = "", imageBase64, contextReports = [] } = body;

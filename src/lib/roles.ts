@@ -76,8 +76,8 @@ export const NAV_TAMU = [
   { href: "/#fitur", label: "Fitur" },
   { href: "/#ai", label: "Kecerdasan AI" },
   { href: "/#sla", label: "Standar SLA" },
-  { href: "/#faq", label: "FAQ" },
   { href: "/peta", label: "Peta Laporan" },
+  { href: "/dampak", label: "Dampak & Rapor" },
 ] as const;
 
 export function bisa(role: Role | undefined, k: Kemampuan): boolean {

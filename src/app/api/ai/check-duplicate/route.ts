@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { callAiJson } from "@/lib/aiAgent";
+import { checkSameOrigin } from "@/lib/authz";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 interface CandidateReport {
   id: string;
@@ -32,7 +34,12 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const csrf = checkSameOrigin(req);
+  if (csrf) return csrf;
+  const limited = checkRateLimit(req, "ai:check-duplicate", 20, 60_000);
+  if (limited) return limited;
+
   try {
     const { judul = "", deskripsi = "", kategori = "", lat, lng, candidates = [] } = await req.json();
 

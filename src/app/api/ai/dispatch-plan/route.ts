@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { callAiJson } from "@/lib/aiAgent";
+import { requireFreshRole } from "@/lib/authz";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export interface DispatchPlanResult {
   modelUsed: string;
@@ -19,7 +21,12 @@ const DEFAULT_DINAS: Record<string, { dinas: string; tim: string; alat: string[]
   fasum: { dinas: "Dinas Pertamanan & Fasilitas Umum", tim: "Tim Pemeliharaan Fasum", alat: ["Perkakas pertukangan", "Cat & material perbaikan", "Garis pembatas"] },
 };
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const gate = await requireFreshRole(req, ["admin", "dinas", "petugas"]);
+  if (!gate.ok) return gate.response;
+  const limited = checkRateLimit(req, "ai:dispatch-plan", 20, 60_000);
+  if (limited) return limited;
+
   try {
     const { judul = "", kategori = "jalan", deskripsi = "", alamat = "", priorityScore = 7 } =
       await req.json();

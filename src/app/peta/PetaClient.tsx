@@ -7,8 +7,9 @@ import "leaflet/dist/leaflet.css";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   Flame, AlertTriangle, Leaf, MapPin, ArrowLeft,
-  Search, ShieldAlert, Siren, Compass, ExternalLink, X
+  Search, ShieldAlert, Siren, Compass, ExternalLink, X, ShieldCheck, Layers
 } from "lucide-react";
+import { evaluateSla } from "@/lib/sla";
 import {
   LAPORAN,
   KATEGORI,
@@ -71,7 +72,8 @@ function sosMarkerIcon() {
 export default function PetaClient() {
   const { laporanWarga, sinyalDarurat, theme } = useApp();
   const baseLayersRef = useRef<SigapBaseLayers | null>(null);
-  const [selectedMapTarget, setSelectedMapTarget] = useState<StreetViewTarget | null>(null);
+  const hotspotLayerRef = useRef<L.LayerGroup | null>(null);
+  const [selectedMapTarget, setSelectedMapTarget] = useState<(StreetViewTarget & { ticketId?: string }) | null>(null);
   const [streetView, setStreetView] = useState<StreetViewTarget | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -82,6 +84,8 @@ export default function PetaClient() {
 
   const [fKategori, setFKategori] = useState<KategoriId | "semua">("semua");
   const [fWilayah, setFWilayah] = useState<WilayahId | "semua">("semua");
+  const [fStatus, setFStatus] = useState<"aktif" | "overdue" | "resolved">("aktif");
+  const [showHotspot, setShowHotspot] = useState(true);
   const [cari, setCari] = useState("");
   const [terpilihId, setTerpilihId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<"peta" | "daftar">("peta");
@@ -90,18 +94,25 @@ export default function PetaClient() {
   const laporanFiltered = useMemo(() => {
     const listData = laporanWarga && laporanWarga.length > 0 ? laporanWarga : LAPORAN;
     return listData.filter((l) => {
-      if (l.status === "resolved") return false;
+      if (fStatus === "aktif" && l.status === "resolved") return false;
+      if (fStatus === "resolved" && l.status !== "resolved") return false;
+      if (fStatus === "overdue") {
+        if (l.status === "resolved") return false;
+        const ev = evaluateSla({ waktu: l.waktu, sla: l.sla, kategori: l.kategori, status: l.status });
+        if (ev.state !== "overdue") return false;
+      }
       if (fKategori !== "semua" && l.kategori !== fKategori) return false;
       if (fWilayah !== "semua" && l.wilayah !== fWilayah) return false;
       if (cari.trim()) {
         const q = cari.toLowerCase();
         const cocokJudul = l.judul.toLowerCase().includes(q);
         const cocokLokasi = l.lokasi.alamat.toLowerCase().includes(q);
-        if (!cocokJudul && !cocokLokasi) return false;
+        const cocokId = l.id.toLowerCase().includes(q);
+        if (!cocokJudul && !cocokLokasi && !cocokId) return false;
       }
       return true;
     });
-  }, [laporanWarga, fKategori, fWilayah, cari]);
+  }, [laporanWarga, fKategori, fWilayah, fStatus, cari]);
 
   // Total stat
   const totalAktif = laporanFiltered.filter((l) => l.status !== "resolved").length;
@@ -141,9 +152,33 @@ export default function PetaClient() {
     const map = mapRef.current;
     baseLayersRef.current?.applyTheme(theme);
 
-    // Bersihkan marker lama
+    // Bersihkan marker lama & zona rawan lama
     Object.values(markersRef.current).forEach((m) => map.removeLayer(m));
     markersRef.current = {};
+    if (hotspotLayerRef.current) {
+      map.removeLayer(hotspotLayerRef.current);
+      hotspotLayerRef.current = null;
+    }
+
+    // Layer Zona Rawan (Risk Hotspot Overlay) berbobot priorityScore
+    if (showHotspot && laporanFiltered.length > 0) {
+      const group = L.layerGroup();
+      laporanFiltered.forEach((l) => {
+        const col = priorityColor(l.ai.priorityScore);
+        const radius = Math.max(220, Math.round(l.ai.priorityScore * 65));
+        L.circle([l.lokasi.lat, l.lokasi.lng], {
+          radius,
+          color: col,
+          weight: 1,
+          opacity: 0.35,
+          fillColor: col,
+          fillOpacity: l.ai.priorityScore >= 8 ? 0.2 : 0.12,
+          interactive: false,
+        }).addTo(group);
+      });
+      group.addTo(map);
+      hotspotLayerRef.current = group;
+    }
 
     // Tambah marker laporan biasa
     laporanFiltered.forEach((l) => {
@@ -174,6 +209,7 @@ export default function PetaClient() {
       m.on("click", () => {
         map.flyTo([l.lokasi.lat, l.lokasi.lng], 18, { duration: 0.7 });
         setSelectedMapTarget({
+          ticketId: l.id,
           title: l.judul,
           subtitle: l.lokasi.alamat,
           lat: l.lokasi.lat,
@@ -246,7 +282,7 @@ export default function PetaClient() {
     prevSosCountRef.current = currentCount;
 
     return () => clearTimeout(t);
-  }, [laporanFiltered, sinyalDarurat]);
+  }, [laporanFiltered, sinyalDarurat, showHotspot, theme]);
 
   function fokusLaporan(l: Laporan) {
     setTerpilihId(l.id);
@@ -347,6 +383,32 @@ export default function PetaClient() {
               </option>
             ))}
           </select>
+
+          {/* Filter Status SLA */}
+          <select
+            value={fStatus}
+            onChange={(e) => setFStatus(e.target.value as "aktif" | "overdue" | "resolved")}
+            aria-label="Filter status laporan"
+            className="h-9 sm:h-10 rounded-xl border border-ink-400 bg-ground px-3 text-xs text-cream focus:border-tan focus:outline-none"
+          >
+            <option value="aktif">Laporan Aktif</option>
+            <option value="overdue">Lewat SLA (Overdue)</option>
+            <option value="resolved">Selesai &amp; Terbukti</option>
+          </select>
+
+          {/* Toggle Zona Rawan (Risk Hotspot) */}
+          <button
+            type="button"
+            onClick={() => setShowHotspot((v) => !v)}
+            className={`inline-flex h-9 sm:h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors ${
+              showHotspot
+                ? "border-tan bg-tan/15 text-tan"
+                : "border-ink-400 bg-ground text-sage hover:text-cream"
+            }`}
+          >
+            <Layers size={14} />
+            <span>Zona Rawan</span>
+          </button>
         </div>
       </header>
 
@@ -407,27 +469,38 @@ export default function PetaClient() {
                 {selectedMapTarget.lat.toFixed(5)}, {selectedMapTarget.lng.toFixed(5)}
               </p>
 
-              {process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? (
-                <button
-                  type="button"
-                  onClick={() => setStreetView(selectedMapTarget)}
-                  className="btn-anim mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-tan-solid px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-700"
-                >
-                  <Compass size={14} />
-                  <span>Lihat Lebih Detail</span>
-                </button>
-              ) : (
-                <a
-                  href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${selectedMapTarget.lat},${selectedMapTarget.lng}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-anim mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-tan-solid px-4 py-2.5 text-xs font-bold text-white no-underline transition-colors hover:bg-brand-700"
-                >
-                  <Compass size={14} />
-                  <span>Lihat Lebih Detail</span>
-                  <ExternalLink size={13} />
-                </a>
-              )}
+              <div className="mt-3 flex flex-col gap-2">
+                {selectedMapTarget.ticketId && (
+                  <Link
+                    href={`/lacak/${encodeURIComponent(selectedMapTarget.ticketId)}`}
+                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-success/40 bg-success-bg px-4 py-2 text-xs font-bold text-success no-underline transition-colors hover:bg-success/20"
+                  >
+                    <ShieldCheck size={14} />
+                    <span>Audit &amp; Lacak Tiket ({selectedMapTarget.ticketId})</span>
+                  </Link>
+                )}
+                {process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? (
+                  <button
+                    type="button"
+                    onClick={() => setStreetView(selectedMapTarget)}
+                    className="btn-anim flex w-full items-center justify-center gap-2 rounded-xl bg-tan-solid px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-brand-700"
+                  >
+                    <Compass size={14} />
+                    <span>Lihat Street View 360°</span>
+                  </button>
+                ) : (
+                  <a
+                    href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${selectedMapTarget.lat},${selectedMapTarget.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-anim flex w-full items-center justify-center gap-2 rounded-xl bg-tan-solid px-4 py-2.5 text-xs font-bold text-white no-underline transition-colors hover:bg-brand-700"
+                  >
+                    <Compass size={14} />
+                    <span>Lihat Street View 360°</span>
+                    <ExternalLink size={13} />
+                  </a>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -518,7 +591,13 @@ export default function PetaClient() {
 
                     <div className="mt-3 flex items-center justify-between border-t border-ink-300/40 pt-2 text-[11px] text-sage">
                       <span>Status: <strong className="text-cream">{STATUS_LABEL[l.status]}</strong></span>
-                      <span>{l.dukungan} Dukungan</span>
+                      <Link
+                        href={`/lacak/${encodeURIComponent(l.id)}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 font-bold text-tan no-underline hover:underline"
+                      >
+                        <ShieldCheck size={11} /> Audit Tiket
+                      </Link>
                     </div>
                   </button>
                 );

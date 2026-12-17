@@ -1,18 +1,17 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
-import { ArrowUpRight, Sparkles, CheckCircle2, ShieldCheck, Zap } from "lucide-react";
+import { ArrowUpRight, Sparkles, CheckCircle2, ShieldCheck, Zap, BarChart3 } from "lucide-react";
 import { Rise, ClipSlide } from "@/components/Words";
 import { Underline } from "@/components/Underline";
 import { TimelineLive } from "@/components/TimelineLive";
 import { IntroGate } from "@/components/IntroGate";
 import { ForceGuest } from "@/components/ForceGuest";
 import { StatCounter } from "@/components/StatCounter";
+import { QuickTicketTracker } from "@/components/QuickTicketTracker";
 import { KATEGORI, LAPORAN } from "@/lib/data";
+import { getSupabaseAdmin } from "@/lib/otp";
 
-const PERSEN_SELESAI = Math.round(
-  (LAPORAN.filter((l) => l.status === "resolved").length / LAPORAN.length) * 100,
-);
-
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Beranda" };
 
 /* ================= DATA ================= */
@@ -44,17 +43,13 @@ const KATEGORI_TARIF = [
   { nama: "Fasilitas Umum", desc: "Halte, taman kota, toilet umum, trotoar pejalan kaki rusak", sla: "7 HARI" },
 ];
 
-const STAT = [
-  { to: LAPORAN.length, pad: 2, l: "Laporan Terdata" },
-  { to: KATEGORI.length, pad: 2, l: "Kategori Masalah" },
-  { to: 3, pad: 2, l: "Agen AI Aktif" },
-  { to: 24, suffix: " JAM", l: "Target Respons Tercepat" },
-];
-
 const AGEN = [
-  { n: "01", nama: "Agent Klasifikasi", tugas: "Mengklasifikasikan jenis permasalahan secara instan dengan confidence score tinggi." },
-  { n: "02", nama: "Agent Analisis Dampak", tugas: "Mengukur tingkat dampak sosial, risiko lingkungan, dan urgensi titik lokasi." },
-  { n: "03", nama: "Agent Prioritas", tugas: "Menghitung Skor Urgensi 1–10 secara objektif dan menentukan estimasi SLA resolusi." },
+  { n: "01", nama: "Agent Vision & Auto-Fill", tugas: "Membaca foto kejadian untuk mengisi kategori, judul, dan deskripsi laporan warga secara otomatis." },
+  { n: "02", nama: "Agent Deteksi Duplikat", tugas: "Menganalisis jarak geospasial (Haversine) dan kemiripan semantik agar warga bisa gabung & upvote." },
+  { n: "03", nama: "Agent Prioritas & SLA", tugas: "Menghitung Skor Urgensi 1–10 secara objektif berdasarkan dampak sosial dan menetapkan target SLA." },
+  { n: "04", nama: "Agent Auto-Routing Dinas", tugas: "Menentukan dinas berwenang, tim teknis, perlengkapan APD, serta langkah kerja petugas lapangan." },
+  { n: "05", nama: "Agent Verifikator Bukti", tugas: "Membandingkan foto sebelum & sesudah penanganan via Gemini Vision sebelum disetujui Resolved." },
+  { n: "06", nama: "Agent Early Warning Kota", tugas: "Mendeteksi tren aduan kritis per wilayah DIY dan menyusun rekomendasi kebijakan bagi pimpinan." },
 ];
 
 const FAQ = [
@@ -68,9 +63,32 @@ const FAQ = [
 
 /* ================= HALAMAN ================= */
 
+async function loadLiveSummary(): Promise<{ totalLaporan: number; latestTicketId: string }> {
+  try {
+    const db = getSupabaseAdmin();
+    const [{ count }, { data }] = await Promise.all([
+      db.from("laporan").select("id", { count: "exact", head: true }),
+      db.from("laporan").select("id").order("waktu", { ascending: false }).limit(1),
+    ]);
+    return {
+      totalLaporan: typeof count === "number" && count > 0 ? count : LAPORAN.length,
+      latestTicketId: data?.[0]?.id ? String(data[0].id) : LAPORAN[0].id,
+    };
+  } catch {
+    return { totalLaporan: LAPORAN.length, latestTicketId: LAPORAN[0].id };
+  }
+}
+
 export default async function Home() {
   const c = await cookies();
   const introSeen = c.get("sigap_intro_seen")?.value === "1";
+  const { totalLaporan, latestTicketId } = await loadLiveSummary();
+  const liveStats = [
+    { to: totalLaporan, pad: 2, l: "Laporan Terdata Live" },
+    { to: KATEGORI.length, pad: 2, l: "Kategori Masalah" },
+    { to: 6, pad: 2, l: "Agen AI Multi-Agent" },
+    { to: 12, suffix: " JAM", l: "Target SLA Darurat" },
+  ];
 
   return (
     <>
@@ -93,18 +111,15 @@ export default async function Home() {
 
             <div className="relative mx-auto max-w-[1240px] px-6">
               <div className="mx-auto flex max-w-[900px] flex-col items-center text-center">
-                {/* Pill Tag Badge */}
-                {/* <Rise d={0}>
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-tan/25 bg-tan/10 px-5 py-2 shadow-sm backdrop-blur-md">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-tan opacity-75" />
-                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-tan" />
-                    </span>
-                    <span className="font-mono text-xs font-bold tracking-wider text-tan uppercase">
-                      Sistem Informasi &amp; Gerak Aktif Pelaporan — Yogyakarta
+                {/* SDG 16 Pill Tag Badge */}
+                <Rise d={0}>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-tan/25 bg-tan/10 px-4 py-1.5 shadow-sm backdrop-blur-md">
+                    <ShieldCheck size={14} className="text-tan" />
+                    <span className="font-mono text-[11px] font-bold tracking-wider text-tan uppercase">
+                      Smart Governance &amp; Public Service · SDG 16 Yogyakarta
                     </span>
                   </div>
-                </Rise> */}
+                </Rise>
 
                 {/* Main Headline */}
                 <h1
@@ -129,22 +144,34 @@ export default async function Home() {
                   </Rise>
                 </div>
 
-                {/* Prominent Centered CTA Button */}
-                <div className="mt-6 flex justify-center sm:mt-9">
+                {/* Prominent Centered CTA Buttons */}
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
                   <Rise d={260}>
                     <Link
-                      href="/login?redirect=/lapor"
-                      className="btn-anim inline-flex items-center gap-3.5 rounded-full bg-tan px-8 py-4 font-display text-base font-bold sm:px-10 sm:py-5 sm:text-lg text-white no-underline shadow-xl shadow-tan/30 hover:bg-tan-solid hover:shadow-tan/40"
+                      href="/lapor"
+                      className="btn-anim inline-flex items-center gap-3 rounded-full bg-tan px-8 py-4 font-display text-base font-bold sm:px-9 sm:py-4 sm:text-lg text-white no-underline shadow-xl shadow-tan/30 hover:bg-tan-solid hover:shadow-tan/40"
                     >
-                      Lapor Sekarang <ArrowUpRight size={22} className="stroke-[2.5]" />
+                      Lapor Sekarang <ArrowUpRight size={20} className="stroke-[2.5]" />
+                    </Link>
+                  </Rise>
+                  <Rise d={300}>
+                    <Link
+                      href="/dampak"
+                      className="inline-flex items-center gap-2 rounded-full border border-ink-300 bg-surface px-6 py-4 font-display text-sm font-bold sm:text-base text-cream-hi no-underline shadow-sm transition-colors hover:border-tan hover:text-tan"
+                    >
+                      <BarChart3 size={18} className="text-tan" />
+                      Rapor Kinerja Dinas
                     </Link>
                   </Rise>
                 </div>
+
+                {/* Kotak Lacak & Audit Tiket Publik */}
+                <QuickTicketTracker sampleId={latestTicketId} />
               </div>
 
-              {/* Stat Cards — pushed lower so they require a scroll to be visible */}
-              <div className="mt-[40vh] grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6 pb-16">
-                {STAT.map((s, i) => (
+              {/* Stat Cards */}
+              <div className="mt-14 sm:mt-20 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6 pb-16">
+                {liveStats.map((s, i) => (
                   <Rise
                     key={s.l}
                     d={320 + i * 60}
@@ -260,8 +287,8 @@ export default async function Home() {
                   <Rise className="micro-label text-sage">Kecerdasan Buatan</Rise>
                 </div>
                 <Rise as="h2" className="font-display mt-3 text-[clamp(2rem,4.2vw,3.3rem)] font-extrabold tracking-tight text-cream-hi">
-                  Tiga agen cerdas,{" "}
-                  <span className="text-tan"><Underline>satu keputusan</Underline>.</span>
+                  Enam agen cerdas,{" "}
+                  <span className="text-tan"><Underline>satu ekosistem</Underline>.</span>
                 </Rise>
                 <p className="mt-4 text-base leading-relaxed text-sage-pale font-normal">
                   Setiap laporan diproses oleh rangkaian agen AI terspesialisasi yang bekerja kolaboratif untuk menghasilkan penilaian objektif dan penentuan SLA dalam hitungan detik.
@@ -400,7 +427,7 @@ export default async function Home() {
                 {[
                   { v: "24 Jam", l: "Maksimal target penanganan laporan" },
                   { v: "5 Tahap", l: "Pelacakan status transparan per laporan" },
-                  { v: "3 Agen", l: "AI menilai & memvalidasi setiap laporan" },
+                  { v: "6 Agen", l: "AI Multi-Agent menilai hingga verifikasi bukti" },
                 ].map((s, i) => (
                   <Rise
                     key={s.l}

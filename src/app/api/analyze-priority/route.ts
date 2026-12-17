@@ -1,4 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { checkSameOrigin } from "@/lib/authz";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export interface AIAnalysisResult {
   modelUsed: string;
@@ -63,10 +65,10 @@ Format Output JSON Wajib:
 
     // Model fallback otomatis ke model Gemini versi terbaru yang aktif & stabil
     const modelsToTry = [
+      "gemini-2.5-flash",
+      "gemini-2.0-flash",
       "gemini-flash-latest",
-      "gemini-3.5-flash",
-      "gemini-flash-lite-latest",
-      "gemini-3.1-flash-lite",
+      "gemini-2.5-flash-lite",
     ];
     let res: Response | null = null;
     let usedModelName = "Google Gemini Flash (Primary AI)";
@@ -259,7 +261,12 @@ function fallbackLocal(
   };
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const csrf = checkSameOrigin(req);
+  if (csrf) return csrf;
+  const limited = checkRateLimit(req, "ai:analyze-priority", 20, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const { category = "jalan", description = "", judul = "", alamat = "", imageBase64, mimeType } = body;

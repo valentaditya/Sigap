@@ -1,16 +1,17 @@
 // Shared multi-provider AI Agent helper (Google Gemini primary -> OpenAI gpt-4o-mini fallback)
 
 const GEMINI_MODELS = [
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
   "gemini-flash-latest",
-  "gemini-3.5-flash",
-  "gemini-flash-lite-latest",
-  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash-lite",
 ];
 
 // Batas waktu: tiap percobaan maksimal 8 detik dan seluruh panggilan
 // maksimal 15 detik, agar fitur AI tidak membuat pengguna menunggu tanpa akhir.
 const BATAS_PANGGILAN_MS = 15_000;
 const BATAS_PERCOBAAN_MS = 8_000;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const habis = (batas: number) => Date.now() > batas - 500;
 const sinyal = (batas: number) =>
   AbortSignal.timeout(Math.max(500, Math.min(BATAS_PERCOBAAN_MS, batas - Date.now())));
@@ -19,6 +20,46 @@ function extractBase64(input: string): { mimeType: string; data: string } | null
   const m = input.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
   if (m) return { mimeType: m[1], data: m[2] };
   return null;
+}
+
+/** Hanya izinkan fetch gambar dari host Supabase Storage proyek ini (anti-SSRF). */
+function isAllowedImageUrl(input: string): boolean {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!supabaseUrl) return false;
+  try {
+    const target = new URL(input);
+    const allowed = new URL(supabaseUrl);
+    return (
+      target.protocol === "https:" &&
+      target.host === allowed.host &&
+      target.pathname.startsWith("/storage/v1/object/")
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Konversi data-URI atau URL Supabase Storage menjadi inline base64 untuk Gemini Vision. */
+async function resolveImageForGemini(
+  input: string,
+  batas: number
+): Promise<{ mimeType: string; data: string } | null> {
+  const direct = extractBase64(input);
+  if (direct) return direct;
+  if (!isAllowedImageUrl(input) || habis(batas)) return null;
+  try {
+    const res = await fetch(input, {
+      signal: AbortSignal.timeout(Math.min(4_000, Math.max(500, batas - Date.now()))),
+    });
+    if (!res.ok) return null;
+    const contentType = res.headers.get("content-type")?.split(";")[0].trim() || "image/jpeg";
+    if (!contentType.startsWith("image/")) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.byteLength === 0 || buf.byteLength > MAX_IMAGE_BYTES) return null;
+    return { mimeType: contentType, data: buf.toString("base64") };
+  } catch {
+    return null;
+  }
 }
 
 export async function callAiJson<T>(opts: {
@@ -36,8 +77,10 @@ export async function callAiJson<T>(opts: {
     const parts: Array<{ text?: string; inline_data?: { mime_type: string; data: string } }> = [
       { text: opts.prompt },
     ];
-    for (const img of opts.images || []) {
-      const parsed = extractBase64(img);
+    const resolvedImages = await Promise.all(
+      (opts.images || []).slice(0, 3).map((img) => resolveImageForGemini(img, batas))
+    );
+    for (const parsed of resolvedImages) {
       if (parsed) {
         parts.push({ inline_data: { mime_type: parsed.mimeType, data: parsed.data } });
       }
@@ -75,8 +118,8 @@ export async function callAiJson<T>(opts: {
       const content: Array<{ type: string; text?: string; image_url?: { url: string } }> = [
         { type: "text", text: opts.prompt },
       ];
-      for (const img of opts.images || []) {
-        if (img.startsWith("data:") || img.startsWith("http")) {
+      for (const img of (opts.images || []).slice(0, 3)) {
+        if (img.startsWith("data:") || isAllowedImageUrl(img)) {
           content.push({ type: "image_url", image_url: { url: img } });
         }
       }
