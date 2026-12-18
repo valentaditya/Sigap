@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckCircle2, AlertTriangle, Loader2, Sparkles } from "lucide-react";
 import type { EvidenceVerifyResult } from "@/app/api/ai/verify-evidence/route";
+import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
 
 export function EvidenceVerifyCard({
   judul,
@@ -63,6 +64,14 @@ export function EvidenceVerifyCard({
           <span>{loading ? "Menganalisis..." : result ? "Analisis Ulang" : "Verifikasi Bukti AI"}</span>
         </button>
       </div>
+
+      {beforeImage && afterImage && (
+        <BeforeAfterSlider
+          beforeSrc={beforeImage}
+          afterSrc={afterImage}
+          alt={judul}
+        />
+      )}
 
       {result && (
         <div className="rounded-xl border border-ink-300 bg-surface p-3.5 text-xs space-y-2">

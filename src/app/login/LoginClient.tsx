@@ -141,6 +141,41 @@ export default function LoginClient() {
   const [otpCountdown, setOtpCountdown] = useState(0);
   const [confirmCloseOtp, setConfirmCloseOtp] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<Role | null>(null);
+
+  async function handleDemoLogin(targetRole: Role) {
+    if (demoLoadingRole || loading || googleLoading) return;
+    setDemoLoadingRole(targetRole);
+    setLoginError(null);
+    setEmailNotFoundPrompt(false);
+    try {
+      const res = await fetch("/api/auth/demo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: targetRole }),
+      });
+      const payload = await res.json();
+      if (res.ok && payload.success && payload.user) {
+        const d = payload.user;
+        login(
+          d.nama,
+          d.email,
+          d.role as Role,
+          d.wilayah ?? undefined,
+          d.telepon ?? undefined,
+          d.alamat ?? undefined,
+          d.foto ?? undefined
+        );
+        router.push(params.get("next") || ROLES.find((r) => r.id === d.role)?.tujuan || "/");
+        return;
+      }
+      setLoginError(payload.error || "Gagal masuk mode demo.");
+    } catch {
+      setLoginError("Gagal menghubungi server demo.");
+    } finally {
+      setDemoLoadingRole(null);
+    }
+  }
   const otpRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   // Lupa Kata Sandi (Email -> OTP -> Kata Sandi Baru)
@@ -1053,6 +1088,43 @@ export default function LoginClient() {
                     : "Daftar dengan Google"}
               </span>
             </button>
+
+            {mode === "masuk" && (
+              <div className="mt-6 rounded-2xl border border-tan/30 bg-tan/5 p-4 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-tan">
+                    <Sparkles size={13} /> Akses Cepat Demo Juri (4 Peran)
+                  </span>
+                  <span className="font-mono text-[10px] text-sage">1-Klik</span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-sage-pale">
+                  Masuk instan tanpa OTP untuk menguji seluruh alur Warga → Dinas → Petugas → Admin.
+                </p>
+                <div className="grid grid-cols-2 gap-2 pt-0.5">
+                  {(
+                    [
+                      { id: "warga", label: "Warga", sub: "Lapor & Poin" },
+                      { id: "dinas", label: "Dinas Sleman", sub: "AI Routing & Verifikasi" },
+                      { id: "petugas", label: "Petugas", sub: "Bukti & Vision AI" },
+                      { id: "admin", label: "Super Admin", sub: "Kontrol & Analitik" },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      disabled={Boolean(demoLoadingRole) || loading || googleLoading}
+                      onClick={() => void handleDemoLogin(item.id)}
+                      className="flex flex-col items-start rounded-xl border border-ink-300 bg-surface px-3 py-2 text-left transition-all hover:border-tan hover:bg-tan/10 disabled:opacity-50"
+                    >
+                      <span className="text-xs font-bold text-cream-hi">
+                        {demoLoadingRole === item.id ? "Memuat…" : item.label}
+                      </span>
+                      <span className="text-[10px] text-sage">{item.sub}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </form>
         </div>
       </div>

@@ -9,7 +9,7 @@ import { Chip } from "@/components/Chip";
 import {
   MapPin, Camera, FileText, CheckCircle2, ArrowRight, ArrowLeft,
   Bot, Network, Gauge, Ticket, Building2,
-  X, AlertTriangle, Loader2, Crosshair, EyeOff, UserRound, Sparkles, Upload
+  X, AlertTriangle, Loader2, Crosshair, EyeOff, UserRound, Sparkles, Upload, Shield
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { bisa, berandaPeran } from "@/lib/roles";
@@ -931,6 +931,14 @@ export default function LaporClient() {
           )}
 
           <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {tiket && (
+              <Link
+                href={`/lacak/${encodeURIComponent(tiket)}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-success/40 bg-success-bg px-6 py-3 font-semibold text-success no-underline hover:bg-success/20 shadow-sm"
+              >
+                <Shield size={18} /> Audit &amp; Lacak Publik
+              </Link>
+            )}
             <a href="/warga" className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 font-semibold text-white no-underline hover:bg-brand-700 shadow-md">
               Lihat Laporan Saya <ArrowRight size={18} />
             </a>

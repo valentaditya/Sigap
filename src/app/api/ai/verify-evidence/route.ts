@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { callAiJson } from "@/lib/aiAgent";
+import { requireFreshRole } from "@/lib/authz";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export interface EvidenceVerifyResult {
   modelUsed: string;
@@ -9,7 +11,12 @@ export interface EvidenceVerifyResult {
   checklist: string[];
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const gate = await requireFreshRole(req, ["admin", "dinas", "petugas"]);
+  if (!gate.ok) return gate.response;
+  const limited = checkRateLimit(req, "ai:verify-evidence", 15, 60_000);
+  if (limited) return limited;
+
   try {
     const { judul = "", kategori = "", deskripsi = "", catatanPetugas = "", beforeImage, afterImage } =
       await req.json();

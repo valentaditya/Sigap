@@ -1,5 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { callAiJson } from "@/lib/aiAgent";
+import { checkSameOrigin } from "@/lib/authz";
+import { checkRateLimit } from "@/lib/rateLimit";
 
 export interface CityInsightsResult {
   modelUsed: string;
@@ -13,7 +15,12 @@ export interface CityInsightsResult {
   rekomendasiKebijakan: string[];
 }
 
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
+  const csrf = checkSameOrigin(req);
+  if (csrf) return csrf;
+  const limited = checkRateLimit(req, "ai:city-insights", 10, 60_000);
+  if (limited) return limited;
+
   try {
     const { total = 0, darurat = 0, selesai = 0, byWilayah = {}, byKategori = {}, sampleTitles = [] } =
       await req.json();
