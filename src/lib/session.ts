@@ -14,7 +14,7 @@
 export const SESSION_COOKIE = "sigap_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 hari
 
-export type SessionRole = "warga" | "dinas" | "petugas" | "admin";
+export type SessionRole = "warga" | "dinas" | "kepala" | "petugas" | "admin";
 
 export interface SessionPayload {
   sub: string; // users.id

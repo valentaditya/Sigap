@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { LAPORAN, WILAYAH, type Laporan, type WilayahId, type StatusId } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 
-export type Role = "warga" | "admin" | "petugas" | "dinas";
+export type Role = "warga" | "admin" | "petugas" | "dinas" | "kepala";
 
 export interface User {
   nama: string;
@@ -315,7 +315,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
     // Polling pengganti realtime: 5 detik untuk dinas/petugas/admin (agar sinyal
     // SOS cepat terlihat), 15 detik untuk warga & tamu.
-    const isStaff = user?.role === "dinas" || user?.role === "petugas" || user?.role === "admin";
+    const isStaff = user?.role === "dinas" || user?.role === "kepala" || user?.role === "petugas" || user?.role === "admin";
     const interval = setInterval(fetchSupabaseLaporan, isStaff ? 5_000 : 15_000);
     return () => clearInterval(interval);
   }, [hydrated, user?.role]);
@@ -350,7 +350,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       } catch {}
     }
     void muatNotifikasi();
-    const isStaff = user.role === "dinas" || user.role === "petugas" || user.role === "admin";
+    const isStaff = user.role === "dinas" || user.role === "kepala" || user.role === "petugas" || user.role === "admin";
     const t = setInterval(muatNotifikasi, isStaff ? 5_000 : 15_000);
     return () => {
       batal = true;

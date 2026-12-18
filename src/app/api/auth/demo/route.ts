@@ -8,14 +8,15 @@ export const dynamic = "force-dynamic";
 
 const DEMO_ACCOUNTS: Record<SessionRole, string> = {
   warga: "budi@gmail.com",
+  dinas: "staf.dinas@slemankab.go.id",
   petugas: "surya@petugaslapangan.go.id",
-  dinas: "kepala.dinas@slemankab.go.id",
+  kepala: "kepala.dinas@slemankab.go.id",
   admin: "admin@sigap.go.id",
 };
 
 /**
- * POST /api/auth/demo — Akses cepat akun demo 4 peran untuk evaluasi juri Techcomfest 2027.
- * Hanya mengizinkan 4 email demo allowlisted; tidak mengekspos kredensial ke klien.
+ * POST /api/auth/demo — Akses cepat akun demo 5 peran untuk evaluasi dosen & juri Techcomfest 2027.
+ * Hanya mengizinkan 5 email demo allowlisted; tidak mengekspos kredensial ke klien.
  * Dapat dinonaktifkan pasca-lomba dengan env ENABLE_JUDGE_DEMO=false.
  */
 export async function POST(req: NextRequest) {
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as { role?: string };
     const r = String(body.role ?? "").toLowerCase();
-    if (r !== "warga" && r !== "petugas" && r !== "dinas" && r !== "admin") {
+    if (r !== "warga" && r !== "petugas" && r !== "dinas" && r !== "kepala" && r !== "admin") {
       return NextResponse.json({ error: "Peran demo tidak valid." }, { status: 400 });
     }
     role = r;

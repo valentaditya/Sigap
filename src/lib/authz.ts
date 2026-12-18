@@ -116,12 +116,21 @@ export interface DbUser {
 
 type RawUserRow = Record<string, unknown>;
 
+// shortcut: sebelum migrasi db/20261218_add_role_kepala.sql dijalankan pada constraint users_role_check,
+// akun kepala.dinas@* dipetakan sebagai role "kepala" (read-only); hapus fallback ini setelah migrasi diterapkan.
+function resolveEffectiveRole(row: RawUserRow): SessionRole {
+  const raw = (row.role as SessionRole) ?? "warga";
+  const email = String(row.email ?? "").toLowerCase();
+  if (raw === "dinas" && email.startsWith("kepala.dinas@")) return "kepala";
+  return raw;
+}
+
 /** Bentuk aman user untuk dikirim ke klien (tanpa sandi & session_version). */
 export function toPublicUser(row: RawUserRow) {
   const { sandi: _sandi, session_version: _sv, ...rest } = row;
   void _sandi;
   void _sv;
-  return rest;
+  return { ...rest, role: resolveEffectiveRole(row) };
 }
 
 function toDbUser(row: RawUserRow): DbUser {
@@ -129,7 +138,7 @@ function toDbUser(row: RawUserRow): DbUser {
     id: String(row.id),
     nama: String(row.nama ?? ""),
     email: String(row.email ?? ""),
-    role: (row.role as SessionRole) ?? "warga",
+    role: resolveEffectiveRole(row),
     wilayah: (row.wilayah as string | null) ?? null,
     telepon: (row.telepon as string | null) ?? null,
     alamat: (row.alamat as string | null) ?? null,

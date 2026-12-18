@@ -15,7 +15,7 @@ type Ctx = { params: Promise<{ id: string }> };
 //             tanpa penanggung jawab).
 //   admin   : koreksi status apa pun (dicatat di log aktivitas).
 export async function PATCH(req: NextRequest, { params }: Ctx) {
-  const gate = await requireFreshRole(req, ["admin", "dinas", "petugas"]);
+  const gate = await requireFreshRole(req, ["admin", "dinas", "petugas", "warga"]);
   if (!gate.ok) return gate.response;
   const { id } = await params;
   if (!isValidLaporanId(id)) return NextResponse.json({ error: "ID tidak valid." }, { status: 400 });

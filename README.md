@@ -2,7 +2,7 @@
 
 # 🛡️ SIGAP — Sistem Informasi & Gerak Aktif Pelaporan
 
-**Smart Community & Public Service Platform Berbasis 6 AI Multi-Agent, Peta Satelit Zona Rawan, dan Audit Transparansi Publik SHA-256**
+**Smart Community & Public Service Platform Berbasis Human-in-the-Loop AI, Pemisahan 5 Peran RBAC, Peta Satelit Zona Rawan, dan Audit Transparansi Publik SHA-256**
 
 [![Live App](https://img.shields.io/badge/Live_Demo-sigap--navy.vercel.app-D94E28?style=for-the-badge&logo=vercel&logoColor=white)](https://sigap-navy.vercel.app/)
 [![Techcomfest 2027](https://img.shields.io/badge/TECHCOMFEST_2027-Smart_Governance_%26_SDG_16-1E824C?style=for-the-badge)](https://techcomfest.ukmpcc.org)
@@ -33,7 +33,8 @@ Pelayanan pengaduan publik konvensional sering tersendat oleh antrean tanpa prio
 | Antrean tanpa prioritas objektif | **AI Priority Score (1–10) & SLA Otomatis** (`< 12 jam` Darurat hingga `7 hari`) | Efisiensi respons tanggap darurat |
 | Laporan duplikat di lokasi berdekatan | **AI Cek Duplikat Geo-Semantik (Haversine)** + tombol **Gabung & Upvote** | Menghilangkan tiket ganda & antrean semu |
 | Status tidak transparan & rawan manipulasi | **Resi Audit Publik (`/lacak/[id]`)** + **SLA Countdown** + **Sidik Integritas SHA-256** | Akuntabilitas publik tanpa perlu login |
-| Klaim "Selesai" sulit dibuktikan | **Before/After Photo Slider** + **AI Vision Verifikator Bukti** (skor 0–100) | Verifikasi berbasis bukti visual objektif |
+| Klaim "Selesai" sulit dibuktikan | **Before/After Photo Slider** + **Verifikasi Aktif oleh Pelapor** (Sesuai / Minta Perbaikan) | Akuntabilitas dua arah antara dinas dan warga |
+| Peran operasional & pimpinan tercampur | **Pemisahan 5 Peran RBAC**: Laporan masuk ke **Staf Dinas (`/dinas`)**, sementara **Kepala Dinas (`/kepala`)** khusus *Read-Only Monitoring* | Pemisahan wewenang (*segregation of duties*) |
 | Evaluasi kinerja dinas tertutup | **Rapor Kinerja 5 Dinas DIY (`/dampak`)** + **Unduh Open Data (CSV)** & PDF | Keterbukaan data & pengawasan sipil |
 
 ---
@@ -45,11 +46,12 @@ Dewan juri dapat langsung menguji seluruh alur *end-to-end* **tanpa perlu mendaf
 1. **Audit Transparansi Publik:** Buka [Beranda](https://sigap-navy.vercel.app/) → klik tombol tiket live di kotak **Audit Tiket** (atau buka `/lacak/SGP-2026-0129`) untuk melihat *SLA Countdown/Overdue*, jejak audit kronologis, *Before/After Slider*, dan **SHA-256 Digest**.
 2. **Peta Satelit & Zona Rawan:** Buka [`/peta`](https://sigap-navy.vercel.app/peta) → coba toggle **Zona Rawan (*Risk Hotspot*)**, filter **Aktif / Lewat SLA / Selesai**, lalu klik marker untuk membuka **Street View 360°** atau **Audit Tiket**.
 3. **Rapor Dinas & Open Data:** Buka [`/dampak`](https://sigap-navy.vercel.app/dampak) → lihat KPI live DB, peringkat **Rapor Kinerja 5 Dinas DIY**, klik **Buat Ringkasan AI**, dan coba **Unduh Open Data (CSV)**.
-4. **Uji 4 Peran Sekaligus (1-Klik):** Buka [`/login`](https://sigap-navy.vercel.app/login) → gunakan panel **"Akses Cepat Demo Juri (4 Peran)"**:
-   - **Warga (`/warga` & `/lapor`)**: Unggah foto → **AI Asisten Foto (Auto-Fill)** → **Cek Duplikat AI** → kirim laporan & coba **Tombol SOS**.
-   - **Dinas Sleman (`/dinas`)**: Jalankan **AI Auto-Routing & SOP** → tugaskan ke Petugas → periksa bukti lewat **Before/After Slider + AI Vision Verifikator** → konfirmasi `Resolved` atau **Minta Revisi**.
-   - **Petugas (`/petugas`)**: Mulai penanganan → ambil foto bukti ber-watermark **WIB** → cek kelayakan bukti AI.
-   - **Super Admin (`/dashboard`)**: CRUD Pengguna & Laporan, `AdminMap`, dan **AI Executive Summary & Early Warning**.
+4. **Uji 5 Peran Sekaligus (1-Klik):** Buka [`/login`](https://sigap-navy.vercel.app/login) → gunakan panel **"Akses Cepat Demo (5 Peran)"**:
+   - **Warga / Pelapor (`/warga` & `/lapor`)**: Tulis judul & deskripsi secara manual (tanpa AI), unggah foto watermark WIB → **Cek Duplikat** → kirim laporan, coba **Tombol SOS**, dan **ikut memverifikasi hasil perbaikan** (*Sesuai & Selesai* atau *Belum Sesuai / Minta Perbaikan*).
+   - **Staf Dinas (`/dinas`)**: Menerima seluruh laporan masuk wilayah → verifikasi → tugaskan Petugas → lihat **Saran Penyelesaian AI (opsional + disclaimer kondisi lapangan)** → periksa bukti *Before/After*.
+   - **Petugas Lapangan (`/petugas`)**: Mulai penanganan → ambil foto bukti ber-watermark **WIB** → unggah bukti lapangan.
+   - **Kepala Dinas (`/kepala` — Read-Only)**: Memantau KPI, kepatuhan SLA, peta wilayah, bukti *Before/After*, dan ekspor CSV **tanpa tombol ubah status/penugasan/CRUD** (diblokir di UI & API server `403`).
+   - **Admin Sistem (`/dashboard`)**: CRUD Pengguna & Laporan, `AdminMap`, audit lintas wilayah.
 
 *(Mode Demo Juri dapat dinonaktifkan kapan saja pasca-lomba dengan mengatur env `ENABLE_JUDGE_DEMO=false`.)*
 
@@ -62,7 +64,7 @@ flowchart TB
     subgraph Client["Lapisan Klien — Next.js 16 · React 19 · Tailwind CSS v4"]
         Pub["Publik / Tamu\n/ · /peta · /dampak · /lacak/[id]"]
         Warga["Portal Warga\n/warga · /lapor · SOS · SIGAP AI Chat"]
-        Staf["Portal Operasional\n/petugas · /dinas · /dashboard · /profil"]
+        Staf["Portal Operasional & Pimpinan\n/dinas (Staf) · /petugas · /kepala (Read-Only) · /dashboard"]
     end
 
     subgraph Security["Gerbang Otorisasi & Keamanan Server"]
@@ -91,18 +93,18 @@ flowchart TB
 
 ---
 
-## 🤖 Ekosistem 6 AI Multi-Agent
+## 🤖 Alat Bantu AI (*Human-in-the-Loop Decision Support*)
 
-Seluruh agen AI berjalan dengan arsitektur **Multi-Provider Fallback** (*Google Gemini Vision `gemini-2.5-flash` / `gemini-2.0-flash` → OpenAI `gpt-4o-mini` → Local Intelligent Rules*) serta batas waktu maksimum 15 detik agar aplikasi selalu responsif.
+AI pada SIGAP diposisikan secara proporsional sebagai **alat bantu pendukung keputusan** (*Human-in-the-Loop*), **bukan** pengambil keputusan otomatis. Pengisian **judul dan deskripsi laporan dilakukan sepenuhnya manual oleh warga** agar autentik, dan setiap **saran penyelesaian dari AI** disertai disclaimer eksplisit bahwa *solusi AI bersifat referensi awal dan bisa saja berbeda dari kenyataan di daerah yang dilaporkan*.
 
-| # | Agen AI | Endpoint | Fungsi Utama | Proteksi Server |
+| # | Modul Bantu AI | Endpoint | Fungsi Pendukung | Proteksi Server |
 | :-: | :--- | :--- | :--- | :--- |
-| **01** | **Agent Vision & Asisten Warga** | `POST /api/ai/assistant` | Auto-fill kategori, judul & deskripsi dari foto (`/lapor`) + Chatbot *Tanya SIGAP AI* | CSRF + Rate Limit (20/mnt) |
-| **02** | **Agent Deteksi Duplikat** | `POST /api/ai/check-duplicate` | Filter radius spasial (*Haversine* ≤ 600 m) + kemiripan semantik → *Gabung & Upvote* | CSRF + Rate Limit (20/mnt) |
-| **03** | **Agent Penilai Prioritas & SLA** | `POST /api/analyze-priority` | Menghitung *Priority Score* (1–10), *Severity*, analisis dampak, & batas SLA resmi | CSRF + Rate Limit (20/mnt) |
-| **04** | **Agent Auto-Routing Dinas** | `POST /api/ai/dispatch-plan` | Menentukan dinas berwenang, tim teknis, estimasi durasi, perlengkapan APD, & SOP | Role Staf + CSRF + Rate Limit |
-| **05** | **Agent Verifikator Bukti** | `POST /api/ai/verify-evidence` | Membandingkan foto *before* warga & *after* petugas via **Gemini Vision** (skor 0–100) | Role Staf + Anti-SSRF + Rate Limit |
-| **06** | **Agent Executive & Early Warning** | `POST /api/ai/city-insights` | Menganalisis tren live wilayah/kategori → peringatan *Kritis/Waspada* & rekomendasi kebijakan | CSRF + Rate Limit (10/mnt) |
+| **01** | **Asisten Tanya Jawab FAQ** | `POST /api/ai/assistant` | Menjawab pertanyaan umum warga seputar alur & SLA *(auto-fill judul/deskripsi dinonaktifkan)* | CSRF + Rate Limit (20/mnt) |
+| **02** | **Deteksi Potensi Duplikat** | `POST /api/ai/check-duplicate` | Filter radius spasial (*Haversine* ≤ 600 m) + kemiripan laporan → opsi *Gabung & Upvote* | CSRF + Rate Limit (20/mnt) |
+| **03** | **Estimasi Prioritas Awal & SLA** | `POST /api/analyze-priority` | Memberi estimasi awal *Priority Score* (1–10) & referensi target SLA untuk Staf Dinas | CSRF + Rate Limit (20/mnt) |
+| **04** | **Referensi Saran Penyelesaian** | `POST /api/ai/dispatch-plan` | Memberi referensi awal perlengkapan & langkah kerja bagi Staf Dinas *(dilengkapi disclaimer lapangan)* | Role Staf + CSRF + Rate Limit |
+| **05** | **Bantu Cek Bukti Visual** | `POST /api/ai/verify-evidence` | Referensi awal perbandingan foto *before/after* *(keputusan akhir tetap oleh Staf Dinas & Pelapor)* | Role Staf + Anti-SSRF + Rate Limit |
+| **06** | **Ringkasan Tren & Peringatan Dini** | `POST /api/ai/city-insights` | Ringkasan tren indikatif wilayah/kategori untuk bahan evaluasi pimpinan *(dilengkapi disclaimer)* | CSRF + Rate Limit (10/mnt) |
 
 ---
 
@@ -116,15 +118,16 @@ Menjawab ketentuan keamanan data & tanggung jawab penggunaan AI (**Rulebook Bagi
 
 ---
 
-## 🗺️ Peran & Peta Rute
+## 🗺️ Perbedaan 5 Peran (RBAC) & Peta Rute
 
-| Peran | Rute | Kemampuan Utama |
-| :--- | :--- | :--- |
-| **Publik / Tamu** | `/`, `/peta`, `/dampak`, `/lacak/[id]` | Landing page live, peta satelit zona rawan, rapor 5 dinas & Open Data CSV/PDF, resi audit SHA-256 |
-| **Warga** | `/warga`, `/lapor`, `/profil` | Lapor 3 langkah (foto watermark WIB + GPS + AI), pantau 5 tahap, upvote unik, gamifikasi (poin & 4 lencana), tombol SOS |
-| **Petugas Lapangan** | `/petugas`, `/profil` | Daftar tugas prioritas, mulai penanganan, kamera bukti perbaikan WIB, *Before/After Slider* & uji bukti AI |
-| **Dinas Wilayah** | `/dinas`, `/profil` | Verifikasi aduan wilayah, AI Auto-Routing & SOP, disposisi/alihkan petugas, minta revisi, konfirmasi `Resolved` |
-| **Super Admin** | `/dashboard`, `/profil` | Manajemen pengguna & laporan (CRUD), peta kendali `AdminMap`, log dinas, AI Executive Summary & Early Warning |
+| Peran | Rute | Kemampuan Utama | Batasan Akses |
+| :--- | :--- | :--- | :--- |
+| **Publik / Tamu** | `/`, `/peta`, `/dampak`, `/lacak/[id]` | Landing page live, peta satelit zona rawan, rapor 5 dinas & Open Data CSV/PDF, resi audit SHA-256 | Tidak bisa ubah status atau akses portal internal |
+| **Warga / Pelapor** | `/warga`, `/lapor`, `/profil` | Tulis laporan manual (foto watermark WIB + GPS), pantau 5 tahap, upvote, SOS, **ikut verifikasi hasil perbaikan** (*Sesuai* / *Minta Perbaikan*) | Hanya bisa memverifikasi laporan miliknya sendiri saat bukti tersedia |
+| **Staf Dinas** | `/dinas`, `/profil` | **Menerima laporan masuk wilayah**, verifikasi awal, tugaskan/alihkan petugas, minta revisi, konfirmasi `Resolved` | Terisolasi hanya pada wilayah tugasnya |
+| **Petugas Lapangan** | `/petugas`, `/profil` | Daftar tugas prioritas, mulai penanganan, unggah foto bukti perbaikan ber-watermark WIB | Hanya bisa memproses tugas yang ditugaskan kepadanya |
+| **Kepala Dinas** | `/kepala`, `/profil` | **Hanya Lihat (*Read-Only*)**: pantau KPI wilayah, kepatuhan SLA, peta sebaran, foto *Before/After*, riwayat aktivitas, & ekspor CSV | **Tidak bisa** verifikasi, tugaskan, revisi, ubah status, atau CRUD (`403 Forbidden`) |
+| **Admin Sistem** | `/dashboard`, `/profil` | Manajemen pengguna & laporan (CRUD), peta kendali `AdminMap`, audit log lintas 5 wilayah | Akses kendali sistem penuh |
 
 ---
 

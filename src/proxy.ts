@@ -29,6 +29,8 @@ function berandaUntuk(role: string | undefined): string {
       return "/petugas";
     case "dinas":
       return "/dinas";
+    case "kepala":
+      return "/kepala";
     case "warga":
       return "/warga";
     default:
@@ -88,6 +90,7 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/dinas/:path*",
+    "/kepala/:path*",
     "/petugas/:path*",
     "/warga/:path*",
     "/profil/:path*",

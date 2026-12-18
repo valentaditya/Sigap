@@ -106,6 +106,13 @@ export async function notifikasiAlur(
       if (aksi.has("tugaskan")) ke("Laporan sedang ditindaklanjuti", `${L} telah diteruskan ke petugas lapangan.`, "info");
       else if (aksi.has("verifikasi")) ke("Laporan diverifikasi", `${L} sudah diverifikasi dinas dan akan ditindaklanjuti.`, "info");
       if (aksi.has("mulai")) ke("Laporan sedang ditangani", `Petugas mulai menangani ${L} di lapangan.`, "info");
+      if (aksi.has("bukti")) {
+        ke(
+          "Bukti penanganan tersedia — mohon verifikasi",
+          `Petugas telah mengunggah bukti penanganan untuk ${L}. Silakan periksa dan konfirmasi kesesuaian di portal Warga.`,
+          "info"
+        );
+      }
       if (aksi.has("selesai")) {
         const c = catatanDari("selesai");
         ke("Laporan selesai", `${L} telah selesai ditangani.${c ? ` Catatan dinas: ${c}` : ""}`, "success");
@@ -125,24 +132,32 @@ export async function notifikasiAlur(
       }
     }
     if (aksi.has("revisi") && pjBaru) {
+      const oleh = aktor.role === "warga" ? "Pelapor" : "Staf Dinas";
       out.push({
         userId: pjBaru,
-        judul: "Perbaikan diminta",
-        pesan: `${L}: ${catatanDari("revisi") ?? "Dinas meminta perbaikan bukti."}`,
+        judul: `Perbaikan diminta oleh ${oleh}`,
+        pesan: `${L}: ${catatanDari("revisi") ?? `${oleh} meminta perbaikan bukti.`}`,
         tone: "warning",
         link: BERANDA.petugas,
       });
     }
     if ((aksi.has("selesai") || aksi.has("tutup")) && pjBaru) {
-      out.push({ userId: pjBaru, judul: "Tugas selesai", pesan: `${L} telah disetujui dan ditutup dinas.`, tone: "success", link: BERANDA.petugas });
+      const oleh = aktor.role === "warga" ? "pelapor" : "staf dinas";
+      out.push({ userId: pjBaru, judul: "Tugas selesai", pesan: `${L} telah dikonfirmasi selesai oleh ${oleh}.`, tone: "success", link: BERANDA.petugas });
     }
     if (aksi.has("buka_ulang") && pjBaru) {
       out.push({ userId: pjBaru, judul: "Tugas dibuka kembali", pesan: `${L} dibuka kembali oleh admin.`, tone: "warning", link: BERANDA.petugas });
     }
 
-    // --- Dinas wilayah ---
+    // --- Staf Dinas wilayah ---
     if (aksi.has("mulai")) await keDinas("Penanganan dimulai", `${L} mulai ditangani ${aktor.nama}.`, "info");
     if (aksi.has("bukti")) await keDinas("Bukti penanganan masuk", `${aktor.nama} mengirim bukti untuk ${L}. Perlu diverifikasi.`, "info");
+    if (aksi.has("revisi") && aktor.role === "warga") {
+      await keDinas("Pelapor meminta perbaikan", `Pelapor menilai penanganan ${L} belum sesuai: ${catatanDari("revisi") ?? "-"}`, "warning");
+    }
+    if (aksi.has("selesai") && aktor.role === "warga") {
+      await keDinas("Pelapor mengonfirmasi selesai", `Pelapor telah memverifikasi bahwa penanganan ${L} sesuai kondisi lapangan.`, "success");
+    }
     if (aksi.has("buka_ulang")) await keDinas("Laporan dibuka kembali", `${L} dibuka kembali oleh admin.`, "warning");
 
     await simpan(String(sesudah.id), out, aktor.id);

@@ -7,7 +7,8 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { useApp } from "@/lib/store";
 import { Chip } from "@/components/Chip";
 import { RiwayatAktivitas } from "@/components/RiwayatAktivitas";
-import { STATUS_LABEL_ID as STATUS_LABEL, statusTone, priorityColor, priorityLabel, getKategori, type Laporan } from "@/lib/data";
+import { BeforeAfterSlider } from "@/components/BeforeAfterSlider";
+import { STATUS_LABEL_ID as STATUS_LABEL, statusTone, priorityColor, priorityLabel, getKategori, getFotoUrls, type Laporan } from "@/lib/data";
 import {
   FileText, Plus, ThumbsUp, MapPin, Camera,
   ChevronRight, History, Map as MapIcon, CheckCircle2, TrendingUp, X, Sparkles, Clock, User, ShieldAlert,
@@ -28,11 +29,15 @@ const AdminMap = dynamic(() => import("@/components/AdminMap").then((m) => m.Adm
 type TabType = "aktif" | "history" | "peta" | "profil";
 
 export default function WargaDashboard() {
-  const { user, laporanWarga, upvote, upvoted, updateUser } = useApp();
+  const { user, laporanWarga, upvote, upvoted, updateUser, updateLaporanStatus, mintaRevisi } = useApp();
   const nama = user?.nama ?? "Warga";
   const [activeTab, setActiveTab] = useState<TabType>("aktif");
   const [detail, setDetail] = useState<Laporan | null>(null);
   const [lightboxFoto, setLightboxFoto] = useState<string | null>(null);
+  const [verifLoading, setVerifLoading] = useState(false);
+  const [verifFeedback, setVerifFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const [revisiOpen, setRevisiOpen] = useState(false);
+  const [revisiCatatan, setRevisiCatatan] = useState("");
 
   // Modal baru daftar
   const [modalNotif, setModalNotif] = useState(false);
@@ -680,16 +685,151 @@ export default function WargaDashboard() {
                         {detail.status === "resolved" ? "✓" : "5"}
                       </span>
                       <p className={`text-xs font-bold ${detail.status === "resolved" ? "text-success" : "text-ink-500"}`}>
-                        5. Selesai
+                        5. Verifikasi Pelapor &amp; Selesai
                       </p>
                       <p className="text-[11px] text-ink-500 mt-0.5">
                         {detail.status === "resolved"
-                          ? "Dinas telah menyetujui hasil penanganan. Laporan selesai."
-                          : "Menunggu konfirmasi penyelesaian dari dinas terkait."}
+                          ? "Hasil penanganan telah diverifikasi dan laporan dinyatakan selesai."
+                          : detail.buktiPetugas?.fotoUrls?.length
+                            ? "Bukti petugas tersedia — pelapor dan staf dinas dapat memverifikasi kesesuaian di lapangan."
+                            : "Menunggu konfirmasi penyelesaian dari pelapor dan staf dinas."}
                       </p>
                     </div>
                   </div>
                 </div>
+
+                {/* Panel Verifikasi Pelapor (Warga ikut memverifikasi hasil perbaikan) */}
+                {detail.milikSaya && detail.status === "in_progress" && Boolean(detail.buktiPetugas?.fotoUrls?.length) && (
+                  <div className="rounded-2xl border border-tan/40 bg-tan/10 p-5 space-y-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="flex items-center gap-2 font-display text-sm font-extrabold text-cream-hi">
+                        <UserCheck size={16} className="text-tan" /> Verifikasi Hasil oleh Pelapor
+                      </h4>
+                      <span className="rounded-full bg-tan/20 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-tan">
+                        Peran Pelapor
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-sage-pale">
+                      Petugas telah mengunggah bukti penanganan. Periksa perbandingan kondisi sebelum &amp; sesudah, lalu konfirmasi apakah perbaikan sudah sesuai dengan kenyataan di lokasi.
+                    </p>
+
+                    {(() => {
+                      const fotoSebelum = getFotoUrls(detail)[0];
+                      const fotoSesudah = detail.buktiPetugas?.fotoUrls?.[0];
+                      if (fotoSebelum && fotoSesudah) {
+                        return <BeforeAfterSlider beforeSrc={fotoSebelum} afterSrc={fotoSesudah} alt={detail.judul} />;
+                      }
+                      return null;
+                    })()}
+
+                    {detail.perluPerbaikan && (
+                      <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+                        <p className="font-bold">Menunggu perbaikan ulang dari petugas</p>
+                        {detail.catatanRevisi && <p className="mt-0.5 opacity-90">Catatan: {detail.catatanRevisi}</p>}
+                      </div>
+                    )}
+
+                    {verifFeedback && (
+                      <div
+                        className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
+                          verifFeedback.ok
+                            ? "border-success/40 bg-success-bg text-success"
+                            : "border-danger/40 bg-danger-bg text-danger"
+                        }`}
+                      >
+                        {verifFeedback.text}
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        disabled={verifLoading}
+                        onClick={async () => {
+                          setVerifLoading(true);
+                          setVerifFeedback(null);
+                          const res = await updateLaporanStatus(
+                            detail.id,
+                            "resolved",
+                            "Dikonfirmasi sesuai oleh pelapor."
+                          );
+                          setVerifLoading(false);
+                          if (res.ok) {
+                            setDetail((prev) => (prev ? { ...prev, status: "resolved" } : prev));
+                            setRevisiOpen(false);
+                            setVerifFeedback({ ok: true, text: "Terima kasih! Laporan berhasil dikonfirmasi selesai." });
+                          } else {
+                            setVerifFeedback({ ok: false, text: res.error ?? "Gagal mengonfirmasi penyelesaian." });
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-success px-4 py-2.5 text-xs font-extrabold text-white transition hover:opacity-90 disabled:opacity-50"
+                      >
+                        <CheckCircle2 size={14} /> {verifLoading ? "Memproses…" : "Sesuai & Selesai"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={verifLoading}
+                        onClick={() => {
+                          setRevisiOpen((v) => !v);
+                          setVerifFeedback(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 px-4 py-2.5 text-xs font-extrabold text-amber-300 transition hover:bg-amber-500/25 disabled:opacity-50"
+                      >
+                        <ShieldAlert size={14} /> Belum Sesuai / Minta Perbaikan
+                      </button>
+                    </div>
+
+                    {revisiOpen && (
+                      <div className="space-y-2 rounded-xl border border-ink-300/50 bg-surface/80 p-3">
+                        <label className="block text-[11px] font-bold text-cream-hi">
+                          Jelaskan bagian yang belum sesuai di lapangan (wajib):
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={revisiCatatan}
+                          onChange={(e) => setRevisiCatatan(e.target.value)}
+                          placeholder="Contoh: Lubang di sisi timur jalan masih belum ditambal."
+                          className="w-full rounded-xl border border-ink-300 bg-ground p-2.5 text-xs text-cream-hi outline-none focus:border-tan"
+                        />
+                        <div className="flex justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setRevisiOpen(false)}
+                            className="rounded-lg px-3 py-1.5 text-xs text-sage hover:text-cream"
+                          >
+                            Batal
+                          </button>
+                          <button
+                            type="button"
+                            disabled={verifLoading || revisiCatatan.trim().length < 5}
+                            onClick={async () => {
+                              setVerifLoading(true);
+                              setVerifFeedback(null);
+                              const res = await mintaRevisi(detail.id, revisiCatatan.trim());
+                              setVerifLoading(false);
+                              if (res.ok) {
+                                setDetail((prev) =>
+                                  prev ? { ...prev, perluPerbaikan: true, catatanRevisi: revisiCatatan.trim() } : prev
+                                );
+                                setRevisiCatatan("");
+                                setRevisiOpen(false);
+                                setVerifFeedback({
+                                  ok: true,
+                                  text: "Permintaan perbaikan telah diteruskan ke Staf Dinas dan Petugas.",
+                                });
+                              } else {
+                                setVerifFeedback({ ok: false, text: res.error ?? "Gagal mengirim permintaan perbaikan." });
+                              }
+                            }}
+                            className="rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-extrabold text-ink-950 disabled:opacity-50"
+                          >
+                            Kirim Permintaan Perbaikan
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {detail.milikSaya && (
                   <RiwayatAktivitas
