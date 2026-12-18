@@ -11,7 +11,7 @@ import { cleanFotoList, cleanStr, isAnonymousName } from "@/lib/validation";
 
 export type LaporanRow = Record<string, unknown> & { id: string };
 
-const STAFF_ROLES = new Set(["dinas", "petugas", "admin"]);
+const STAFF_ROLES = new Set(["dinas", "kepala", "petugas", "admin"]);
 
 /** Wilayah kewenangan dinas. Sama dengan UI dinas: tanpa wilayah → "sleman". */
 export function wilayahDinas(user: DbUser): string {
@@ -89,6 +89,10 @@ export function projectLaporan(
   } else {
     for (const k of KOLOM_INTERNAL) delete out[k];
     out.ditangani = !!assignedTo;
+    if (own) {
+      out.perlu_perbaikan = isPerluPerbaikan(rest);
+      out.catatan_revisi = typeof rest.catatan_revisi === "string" ? rest.catatan_revisi : null;
+    }
     // Bukti penanganan (foto & catatan) tetap terlihat sebagai bukti selesai,
     // tetapi nama petugas hanya untuk staf (keputusan D5).
     if (typeof rest.ai_dampak === "string") out.ai_dampak = tanpaNamaPetugas(rest.ai_dampak);

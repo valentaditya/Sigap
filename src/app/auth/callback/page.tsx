@@ -12,6 +12,7 @@ const ROLE_DEFAULT_PATH: Record<Role, string> = {
   admin: "/dashboard",
   petugas: "/petugas",
   dinas: "/dinas",
+  kepala: "/kepala",
 };
 
 function GoogleCallbackInner() {

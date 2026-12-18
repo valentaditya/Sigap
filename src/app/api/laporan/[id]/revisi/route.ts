@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ id: string }> };
 // Body: { catatan } (wajib). Status tetap in_progress; laporan ditandai
 // "perlu perbaikan" sampai petugas mengirim bukti baru.
 export async function POST(req: NextRequest, { params }: Ctx) {
-  const gate = await requireFreshRole(req, ["admin", "dinas"]);
+  const gate = await requireFreshRole(req, ["admin", "dinas", "warga"]);
   if (!gate.ok) return gate.response;
   const { id } = await params;
   if (!isValidLaporanId(id)) return NextResponse.json({ error: "ID tidak valid." }, { status: 400 });

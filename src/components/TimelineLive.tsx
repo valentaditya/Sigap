@@ -1,14 +1,14 @@
 "use client";
-import { Sparkles, Clock, CheckCircle2 } from "lucide-react";
+import { Clock, CheckCircle2 } from "lucide-react";
 import { Rise } from "@/components/Words";
 
 /* Baris timeline: 5 tahap resolusi laporan */
 const ROWS = [
-  { n: "01", label: "Laporan Diterima", desc: "Foto bukti dan titik koordinat GPS tervalidasi otomatis oleh sistem." },
-  { n: "02", label: "AI Menganalisis", desc: "Tiga agen AI mengukur kategori, bobot dampak, dan Skor Urgensi." },
-  { n: "03", label: "Ditinjau & Disposisi Dinas", desc: "Dinas wilayah terkait meninjau laporan dan langsung menerbitkan penugasan ke petugas lapangan." },
-  { n: "04", label: "Tim Lapangan Bertindak", desc: "Unit petugas dinas terdekat diberangkatkan langsung menuju lokasi." },
-  { n: "05", label: "Selesai & Terpublikasi", desc: "Warga menerima kabar, foto hasil penanganan, dan tercatat di data kota." },
+  { n: "01", label: "Laporan Warga Masuk", desc: "Pelapor menulis judul, deskripsi, foto bukti, dan titik GPS secara langsung." },
+  { n: "02", label: "Masuk ke Staf Dinas", desc: "Staf Dinas wilayah menerima laporan, meninjau urgensi awal, dan memverifikasi keabsahan." },
+  { n: "03", label: "Penugasan Petugas", desc: "Staf Dinas menerbitkan penugasan ke petugas lapangan sesuai wilayah dan SLA." },
+  { n: "04", label: "Penanganan & Bukti", desc: "Petugas lapangan mengerjakan laporan dan mengunggah foto bukti hasil penanganan." },
+  { n: "05", label: "Verifikasi Pelapor & Selesai", desc: "Pelapor ikut memverifikasi kesesuaian hasil di lapangan; Kepala Dinas memantau KPI secara read-only." },
 ];
 
 export function TimelineLive() {

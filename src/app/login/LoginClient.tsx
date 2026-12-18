@@ -81,15 +81,29 @@ const ROLES: RoleDef[] = [
   },
   {
     id: "dinas",
-    label: "Dinas / Instansi",
-    singkat: "Dinas",
-    desc: "Verifikasi & tugaskan laporan",
+    label: "Staf Dinas",
+    singkat: "Staf Dinas",
+    desc: "Terima laporan masuk, verifikasi & tugaskan",
     icon: Building2,
     tujuan: "/dinas",
     janji: [
-      "Verifikasi laporan masuk & tugaskan petugas",
-      "Pantau laporan darurat wilayah",
-      "Verifikasi bukti selesai dari petugas",
+      "Menerima & memverifikasi laporan masuk wilayah",
+      "Menugaskan petugas lapangan & memantau SLA",
+      "Memeriksa bukti selesai bersama verifikasi pelapor",
+    ],
+    demo: { nama: "Staf Rina Kusuma", email: "staf.dinas@slemankab.go.id" },
+  },
+  {
+    id: "kepala",
+    label: "Kepala Dinas (Monitoring)",
+    singkat: "Kepala",
+    desc: "Pantau kinerja & laporan (hanya lihat / read-only)",
+    icon: Eye,
+    tujuan: "/kepala",
+    janji: [
+      "Melihat KPI, kepatuhan SLA, dan peta wilayah",
+      "Memantau bukti penanganan & riwayat aktivitas",
+      "Mode khusus hanya-lihat (tanpa ubah status/CRUD)",
     ],
     demo: { nama: "Pak Hendra Wijaya", email: "kepala.dinas@slemankab.go.id" },
   },
@@ -1093,20 +1107,21 @@ export default function LoginClient() {
               <div className="mt-6 rounded-2xl border border-tan/30 bg-tan/5 p-4 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-tan">
-                    <Sparkles size={13} /> Akses Cepat Demo Juri (4 Peran)
+                    <Sparkles size={13} /> Akses Cepat Demo (5 Peran)
                   </span>
                   <span className="font-mono text-[10px] text-sage">1-Klik</span>
                 </div>
                 <p className="text-[11px] leading-relaxed text-sage-pale">
-                  Masuk instan tanpa OTP untuk menguji seluruh alur Warga → Dinas → Petugas → Admin.
+                  Uji pemisahan peran lengkap: Warga → Staf Dinas → Petugas → Kepala Dinas (Read-Only) → Admin.
                 </p>
                 <div className="grid grid-cols-2 gap-2 pt-0.5">
                   {(
                     [
-                      { id: "warga", label: "Warga", sub: "Lapor & Poin" },
-                      { id: "dinas", label: "Dinas Sleman", sub: "AI Routing & Verifikasi" },
-                      { id: "petugas", label: "Petugas", sub: "Bukti & Vision AI" },
-                      { id: "admin", label: "Super Admin", sub: "Kontrol & Analitik" },
+                      { id: "warga", label: "Warga / Pelapor", sub: "Lapor & Verifikasi" },
+                      { id: "dinas", label: "Staf Dinas", sub: "Laporan Masuk & Tugas" },
+                      { id: "petugas", label: "Petugas Lapangan", sub: "Tangani & Bukti" },
+                      { id: "kepala", label: "Kepala Dinas", sub: "Monitoring (Read-Only)" },
+                      { id: "admin", label: "Admin Sistem", sub: "Kelola Akun & Audit" },
                     ] as const
                   ).map((item) => (
                     <button

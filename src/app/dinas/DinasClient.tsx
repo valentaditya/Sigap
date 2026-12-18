@@ -72,10 +72,10 @@ export default function DinasClient() {
   const { user, laporanWarga, updateLaporanStatus, tugaskanPetugas, mintaRevisi, tambahNotif, sinyalDarurat, hapusSinyalDarurat } = useApp();
   const router = useRouter();
 
-  // Redirect jika bukan dinas
+  // Redirect jika bukan staf dinas
   useEffect(() => {
     if (user && user.role !== "dinas") {
-      router.replace(user.role === "admin" ? "/dashboard" : "/warga");
+      router.replace(user.role === "admin" ? "/dashboard" : user.role === "kepala" ? "/kepala" : "/warga");
     } else if (!user) {
       let isLoggingOut = false;
       try {
@@ -436,10 +436,10 @@ export default function DinasClient() {
             </span>
             <div className="min-w-0">
               <h1 className="font-display text-xl sm:text-2xl md:text-3xl font-extrabold text-cream-hi">
-                Dashboard Dinas
+                Portal Staf Dinas
               </h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs sm:text-sm font-semibold text-success">
-                <MapPin size={14} /> {wilayahInfo?.nama} <span className="min-w-0 break-all text-ink-500 font-normal">({wilayahInfo?.dinasEmail})</span>
+                <MapPin size={14} /> {wilayahInfo?.nama} <span className="min-w-0 break-all text-ink-500 font-normal">• Operasional Laporan Masuk &amp; Penugasan</span>
               </p>
             </div>
           </div>
@@ -1268,11 +1268,11 @@ export default function DinasClient() {
                   </div>
                 )}
 
-                {/* AI Auto-Routing Dinas & Draf Instruksi Petugas */}
+                {/* Saran Penyelesaian & Panduan Petugas (Referensi AI) */}
                 <div className="rounded-2xl border border-ink-300/40 bg-ground/50 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h4 className="flex items-center gap-2 font-display text-sm font-extrabold text-cream">
-                      <Sparkles size={15} className="text-tan" /> AI Auto-Routing &amp; Instruksi Petugas
+                      <Sparkles size={15} className="text-tan" /> Saran Penyelesaian &amp; Panduan Petugas (Opsional)
                     </h4>
                     <button
                       type="button"
@@ -1280,9 +1280,12 @@ export default function DinasClient() {
                       disabled={dispatchLoading}
                       className="rounded-xl bg-tan-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60"
                     >
-                      {dispatchLoading ? "Menyusun..." : dispatchPlan ? "Perbarui Instruksi" : "Buat Instruksi AI"}
+                      {dispatchLoading ? "Menyusun..." : dispatchPlan ? "Perbarui Saran" : "Lihat Saran Awal"}
                     </button>
                   </div>
+                  <p className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                    <strong>Catatan:</strong> Saran penyelesaian dari AI bersifat referensi awal dan <strong>bisa saja berbeda dari kenyataan serta kondisi lapangan di daerah yang dilaporkan</strong>. Keputusan penugasan dan langkah teknis tetap mengacu pada asesmen langsung staf dinas dan petugas lapangan.
+                  </p>
                   {dispatchPlan && (
                     <div className="rounded-xl border border-ink-300 bg-surface p-3.5 text-xs space-y-2">
                       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">

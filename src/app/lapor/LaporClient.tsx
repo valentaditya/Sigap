@@ -69,33 +69,10 @@ export default function LaporClient() {
   // Wilayah tujuan yang benar-benar disimpan server (ditampilkan di layar sukses).
   const [wilayahResmi, setWilayahResmi] = useState<WilayahId | null>(null);
   const [aiResult, setAiResult] = useState<AIAnalysisResult | null>(null);
-  const [aiAutofilling, setAiAutofilling] = useState(false);
   const [dupChecking, setDupChecking] = useState(false);
   const [dupResult, setDupResult] = useState<DuplicateCheckResult | null>(null);
   const [dupDismissed, setDupDismissed] = useState(false);
   const [upvotedDup, setUpvotedDup] = useState(false);
-
-  async function handleAiAutofill() {
-    if (!fotoPreviews[0] || aiAutofilling) return;
-    setAiAutofilling(true);
-    setFormError(null);
-    try {
-      const res = await fetch("/api/ai/assistant", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mode: "autofill", imageBase64: fotoPreviews[0] }),
-      });
-      const json = await res.json();
-      if (json.success && json.data) {
-        if (json.data.kategori && KATEGORI.some((k) => k.id === json.data.kategori)) {
-          setKategori(json.data.kategori as KategoriId);
-        }
-        if (json.data.judul) setJudul(json.data.judul);
-        if (json.data.deskripsi) setDeskripsi(json.data.deskripsi);
-      }
-    } catch {}
-    setAiAutofilling(false);
-  }
 
   async function handleStep2Next() {
     if (!judul.trim() || judul.trim().length < 5) {
@@ -519,25 +496,6 @@ export default function LaporClient() {
           {/* STEP 2 */}
           {step === 2 && (
             <div className="space-y-6">
-              {fotoPreviews[0] && (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tan/30 bg-tan/10 p-3.5">
-                  <div className="flex items-center gap-2.5 text-xs">
-                    <Sparkles size={16} className="shrink-0 text-tan" />
-                    <span className="text-cream-hi">
-                      <strong>AI Asisten Foto:</strong> Isi judul, kategori &amp; deskripsi otomatis dari foto Anda.
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleAiAutofill}
-                    disabled={aiAutofilling}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-tan-solid px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-700 disabled:opacity-60"
-                  >
-                    {aiAutofilling ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-                    <span>{aiAutofilling ? "Menganalisis foto..." : "Isi Otomatis dari Foto"}</span>
-                  </button>
-                </div>
-              )}
               <div>
                 <label className="mb-2 block text-sm font-semibold">Judul Laporan <span className="text-red-500">*</span></label>
                 <input

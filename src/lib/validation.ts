@@ -3,7 +3,7 @@
 // Nilai sah diselaraskan dengan tipe di src/lib/data.ts & src/lib/store.tsx.
 // ============================================================
 
-export const ROLE_IDS = ["warga", "dinas", "petugas", "admin"] as const;
+export const ROLE_IDS = ["warga", "dinas", "kepala", "petugas", "admin"] as const;
 export const WILAYAH_IDS = ["sleman", "bantul", "kota_yogya", "gunungkidul", "kulonprogo"] as const;
 export const KATEGORI_IDS = ["jalan", "sampah", "banjir", "lampu", "keamanan", "fasum"] as const;
 export const STATUS_IDS = ["reported", "verified", "assigned", "in_progress", "resolved"] as const;

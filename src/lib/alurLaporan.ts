@@ -100,12 +100,22 @@ export function rencanakan(
   const role = aktor.role;
   const admin = role === "admin";
   const dinas = role === "dinas";
+  const kepala = role === "kepala";
   const petugas = role === "petugas";
+  const warga = role === "warga";
+  const pemilik = !!report.user_id && report.user_id === aktor.id;
   const assignedTo = typeof report.assigned_to === "string" ? report.assigned_to : null;
   const tanpaPj = !assignedTo;
   const catatan = "catatan" in req ? req.catatan ?? null : null;
 
-  if (!admin && !dinas && !petugas) {
+  if (kepala) {
+    return tolak(
+      403,
+      "FORBIDDEN",
+      "Akun Kepala Dinas bersifat hanya-lihat (read-only) dan tidak dapat mengubah status laporan."
+    );
+  }
+  if (!admin && !dinas && !petugas && !warga) {
     return tolak(403, "FORBIDDEN", "Anda tidak memiliki kewenangan untuk tindakan ini.");
   }
   if (dinas && report.wilayah !== wilayahDinas(aktor)) {
@@ -143,7 +153,8 @@ export function rencanakan(
 
     // ---------- Minta perbaikan bukti ----------
     case "revisi": {
-      if (!admin && !dinas) return tolak(403, "FORBIDDEN", "Hanya dinas yang dapat meminta perbaikan.");
+      if (!admin && !dinas && !warga) return tolak(403, "FORBIDDEN", "Hanya staf dinas atau pelapor yang dapat meminta perbaikan.");
+      if (warga && !pemilik) return tolak(403, "FORBIDDEN", "Anda hanya dapat memverifikasi laporan milik Anda sendiri.");
       if (dari !== "in_progress") {
         return tolak(409, "INVALID_TRANSITION", "Perbaikan hanya bisa diminta saat laporan sedang ditangani.");
       }
@@ -238,7 +249,30 @@ export function rencanakan(
         };
       }
 
-      // dinas
+      // warga (verifikasi hasil penanganan oleh pelapor pemilik laporan)
+      if (warga) {
+        if (!pemilik) {
+          return tolak(403, "FORBIDDEN", "Anda hanya dapat memverifikasi laporan milik Anda sendiri.");
+        }
+        if (ke !== "resolved") {
+          return tolak(403, "FORBIDDEN", "Pelapor hanya dapat mengonfirmasi penyelesaian laporan.");
+        }
+        if (dari === "resolved") return noop;
+        if (dari !== "in_progress" || !hasBukti(report)) {
+          return tolak(
+            409,
+            "INVALID_TRANSITION",
+            "Verifikasi pelapor hanya tersedia setelah petugas mengunggah bukti penanganan."
+          );
+        }
+        return {
+          ke: "resolved",
+          patch: { status: "resolved", resolved_at: ts },
+          log: [{ aksi: "selesai", dari, ke: "resolved", catatan: catatan ?? "Dikonfirmasi sesuai oleh pelapor." }],
+        };
+      }
+
+      // dinas (staf dinas operasional)
       if (ke === dari) return noop;
       if (dari === "resolved") return SELESAI;
       switch (ke) {

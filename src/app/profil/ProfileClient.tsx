@@ -16,7 +16,8 @@ const ROLE_META: Record<Role, { label: string; icon: any; color: string; bg: str
   warga: { label: "Warga", icon: UserRound, color: "text-tan", bg: "bg-tan/10 border-tan/30" },
   admin: { label: "Admin / Pemerintah", icon: ShieldCheck, color: "text-brand-600", bg: "bg-brand-100/10 border-brand-600/30" },
   petugas: { label: "Petugas Lapangan", icon: HardHat, color: "text-warning", bg: "bg-warning-bg border-warning/30" },
-  dinas: { label: "Dinas / Instansi", icon: Building2, color: "text-info", bg: "bg-info-bg border-info/30" },
+  dinas: { label: "Staf Dinas", icon: Building2, color: "text-info", bg: "bg-info-bg border-info/30" },
+  kepala: { label: "Kepala Dinas (Read-Only)", icon: Eye, color: "text-tan", bg: "bg-tan/10 border-tan/30" },
 };
 
 export default function ProfileClient() {

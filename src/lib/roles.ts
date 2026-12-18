@@ -63,10 +63,18 @@ export const PERAN: Record<Role, DefinisiPeran> = {
   },
   dinas: {
     id: "dinas",
-    label: "Dinas / Instansi",
-    singkat: "Dinas",
+    label: "Staf Dinas",
+    singkat: "Staf Dinas",
     beranda: "/dinas",
-    kemampuan: ["lihat_laporan_wilayah"],
+    kemampuan: ["lihat_laporan_wilayah", "verifikasi", "tugaskan", "ubah_status"],
+    navigasi: [],
+  },
+  kepala: {
+    id: "kepala",
+    label: "Kepala Dinas (Monitoring)",
+    singkat: "Kepala",
+    beranda: "/kepala",
+    kemampuan: ["lihat_laporan_wilayah", "analitik"],
     navigasi: [],
   },
 };
@@ -94,7 +102,8 @@ export const AKSES_RUTE: Record<string, readonly Role[]> = {
   "/petugas": ["petugas"],
   "/warga": ["warga"],
   "/dinas": ["dinas"],
-  "/profil": ["warga", "admin", "petugas", "dinas"],
+  "/kepala": ["kepala"],
+  "/profil": ["warga", "admin", "petugas", "dinas", "kepala"],
 };
 
 export function bolehMasukRute(path: string, role: Role | undefined): boolean {

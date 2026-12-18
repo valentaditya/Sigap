@@ -104,12 +104,15 @@ export function CityInsightsAI({ laporan }: { laporan: Laporan[] }) {
 
           {data.rekomendasiKebijakan.length > 0 && (
             <div className="rounded-2xl border border-ink-300 bg-bg p-4">
-              <p className="font-bold text-cream-hi mb-2">Rekomendasi Tindak Lanjut:</p>
+              <p className="font-bold text-cream-hi mb-2">Rekomendasi Tindak Lanjut (Referensi Awal):</p>
               <ul className="space-y-1 text-sage-pale">
                 {data.rekomendasiKebijakan.map((r, i) => (
                   <li key={i}>• {r}</li>
                 ))}
               </ul>
+              <p className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                <strong>Catatan:</strong> Saran penyelesaian dan rekomendasi ini dihasilkan AI sebagai referensi awal dan <strong>bisa saja berbeda dari kenyataan serta kondisi lapangan di daerah yang dilaporkan</strong>.
+              </p>
             </div>
           )}
         </div>

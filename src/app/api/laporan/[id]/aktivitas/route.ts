@@ -30,7 +30,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   const assignedTo = typeof report.assigned_to === "string" ? report.assigned_to : null;
   const staf =
     u.role === "admin" ||
-    (u.role === "dinas" && report.wilayah === wilayahDinas(u)) ||
+    ((u.role === "dinas" || u.role === "kepala") && report.wilayah === wilayahDinas(u)) ||
     (u.role === "petugas" && (assignedTo === u.id || !assignedTo));
   const pemilik = !!report.user_id && report.user_id === u.id;
   if (!staf && !pemilik) {
@@ -57,7 +57,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
             aksi: r.aksi,
             ke_status: r.ke_status,
             aktor_role: r.aktor_role,
-            catatan: CATATAN_UNTUK_PELAPOR.has(r.aksi) ? r.catatan : null,
+            catatan: CATATAN_UNTUK_PELAPOR.has(r.aksi) || (r.aksi === "revisi" && r.aktor_role === "warga") ? r.catatan : null,
             created_at: r.created_at,
           })),
       },

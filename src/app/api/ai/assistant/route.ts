@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { callAiJson, callAiText } from "@/lib/aiAgent";
+import { callAiText } from "@/lib/aiAgent";
 import { checkSameOrigin } from "@/lib/authz";
 import { checkRateLimit } from "@/lib/rateLimit";
 
@@ -11,42 +11,16 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { mode = "chat", message = "", imageBase64, contextReports = [] } = body;
+    const { mode = "chat", message = "", contextReports = [] } = body;
 
-    // Mode 1: Auto-fill form /lapor dari foto kejadian
     if (mode === "autofill") {
-      const prompt = `Anda adalah AI Asisten Pelaporan Warga SIGAP.
-Amati foto kejadian yang diunggah warga dan buatkan draf laporan yang jelas dan ringkas.
-Pilihan kategori wajib salah satu dari: "jalan", "sampah", "banjir", "lampu", "keamanan", "fasum".
-
-Kembalikan JSON valid saja:
-{
-  "kategori": ("jalan" | "sampah" | "banjir" | "lampu" | "keamanan" | "fasum"),
-  "judul": (judul singkat maks 7 kata),
-  "deskripsi": (deskripsi kondisi di foto 2-3 kalimat yang informatif untuk petugas dinas)
-}`;
-
-      const ai = await callAiJson<{ kategori: string; judul: string; deskripsi: string }>({
-        prompt,
-        images: imageBase64 ? [imageBase64] : [],
-      });
-
-      if (ai) {
-        return NextResponse.json({ success: true, modelUsed: ai.modelUsed, data: ai.data });
-      }
-
-      return NextResponse.json({
-        success: true,
-        modelUsed: "Local Draft Helper (Fallback)",
-        data: {
-          kategori: "jalan",
-          judul: "Kerusakan Fasilitas Publik di Lokasi",
-          deskripsi: "Ditemukan kerusakan fasilitas umum berdasarkan foto yang dilampirkan. Mohon tindak lanjut petugas dinas terkait untuk pemeriksaan dan perbaikan.",
-        },
-      });
+      return NextResponse.json(
+        { success: false, error: "Pengisian judul dan deskripsi laporan dilakukan secara manual oleh pelapor." },
+        { status: 400 }
+      );
     }
 
-    // Mode 2: Chat Asisten Warga (tanya SLA, cara lapor, status laporan)
+    // Chat Asisten Warga (tanya SLA, cara lapor, status laporan)
     const reportSummary = (contextReports as Array<{ id: string; judul: string; status: string }>)
       .slice(0, 8)
       .map((r) => `- ${r.id}: "${r.judul}" (status: ${r.status})`)
@@ -62,7 +36,7 @@ Info standar SLA SIGAP:
 - Sampah & Kebersihan: 72 jam
 - Fasilitas Umum: 7 hari
 - Darurat (skor AI >= 9 atau SOS): < 12 jam
-Alur SIGAP: Warga kirim laporan di /lapor -> AI Multi-Agent menghitung skor urgensi & SLA -> Dinas verifikasi & tugaskan Petugas -> Petugas unggah bukti -> Dinas konfirmasi Resolved.
+Alur SIGAP: Warga kirim laporan manual di /lapor -> Staf Dinas menerima, memverifikasi & menugaskan Petugas -> Petugas menangani & unggah bukti -> Pelapor & Staf Dinas memverifikasi kesesuaian -> Selesai (Kepala Dinas memantau secara read-only).
 ${reportSummary ? `\nRingkasan laporan terkait:\n${reportSummary}` : ""}`;
 
     const ai = await callAiText({ systemPrompt, userPrompt: String(message || "") });

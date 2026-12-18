@@ -52,7 +52,7 @@ export function EvidenceVerifyCard({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-xs font-bold text-tan">
           <Sparkles size={15} />
-          <span>AI Verifikator Bukti Penanganan</span>
+          <span>Bantu Cek Bukti Penanganan (Referensi AI)</span>
         </div>
         <button
           type="button"
@@ -98,6 +98,9 @@ export function EvidenceVerifyCard({
               ))}
             </ul>
           )}
+          <p className="mt-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-relaxed text-amber-200">
+            <strong>Catatan:</strong> Penilaian dan saran penyelesaian dari AI bersifat referensi awal dan <strong>bisa saja berbeda dari kenyataan di daerah yang dilaporkan</strong>. Verifikasi akhir tetap ditentukan oleh staf dinas dan pelapor.
+          </p>
         </div>
       )}
     </div>
